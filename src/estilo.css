@@ -8,7 +8,7 @@ u{text-decoration:none}
 
 .topo{display:flex;align-items:center;justify-content:center;gap:12px;color:#fff;padding:calc(16px + env(safe-area-inset-top)) 16px 18px;background:var(--noite);border-bottom:3px solid var(--ouro)}
 .topo>div{min-width:0}
-.topo svg{flex:none;width:30px;height:30px;fill:var(--ouro)}
+.topo img{flex:none;width:44px;height:44px;border-radius:12px}
 .topo h1{font-size:1.25rem;overflow-wrap:anywhere}
 .topo p{margin:0;color:#c5d3e3;font-size:.82rem}
 main{max-width:640px;margin:0 auto;padding:14px 14px calc(160px + env(safe-area-inset-bottom))}

@@ -69,7 +69,7 @@ export default function App() {
   return (
     <>
       <header className="topo">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 7.200L22 6l-5 6 5 6-7.400-2.200L12 23l-2.600-7.200L2 18l5-6-5-6 7.400 2.200z" /></svg>
+        <img src="gira-192.png" alt="" />
         <div>
           <h1>{casa}</h1>
           <p>Giras, festas e escalas</p>
