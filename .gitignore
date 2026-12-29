@@ -1,0 +1,7 @@
+node_modules/
+dist/
+dev-dist/
+# backups contêm nomes de pessoas: nunca versionar
+*.backup.json
+agenda-*.json
+*.pdf
