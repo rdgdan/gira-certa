@@ -1,10 +1,10 @@
 # Agenda do Terreiro
 
-Calendário de eventos e escalas de faxina, feito para o celular (PWA), com exportação em PDF.
+Giras, festas, estudos e faxinas do terreiro, com escalas, equipe, repetição de datas, envio por WhatsApp, lembrete na agenda do celular e PDF. Feito para o celular (PWA).
 
 ## Uso
-- Toque em **+** para cadastrar um evento ou faxina e montar a escala.
-- **Compartilhar** gera o PDF e abre o WhatsApp (ou baixa o arquivo).
+- Toque em **+** para cadastrar uma atividade e montar a escala.
+- **Enviar** manda a escala em texto; **PDF** gera o documento; **Lembrar** põe na agenda do celular.
 - No Android: abra no Chrome → menu → **Instalar app**.
 
 ## Onde ficam os dados

@@ -1,125 +1,94 @@
-import { ChangeEvent, useState } from 'react'
+import { useState } from 'react'
+import { Acoes } from './Cartao'
 import Formulario from './Formulario'
-import {
-  Evento, NOME_TIPO, carregar, dataLonga, diasDoMes, horario, iso, mesclar, nomeMes, normalizar, ordenar, salvar,
-} from './eventos'
+import { Dados, Evento, carregar, dataLonga, equipe, iso, ordenar, salvar } from './eventos'
+import { baixar, compartilharArquivo, compartilharTexto, ics, mensagem } from './exportar'
+import Icone from './icones'
+import Agenda from './telas/Agenda'
+import Ajustes from './telas/Ajustes'
+import Equipe from './telas/Equipe'
+
+const ABAS = [['agenda', 'Agenda'], ['equipe', 'Equipe'], ['ajustes', 'Ajustes']] as const
 
 export default function App() {
-  const hoje = iso(new Date())
-  const [eventos, setEventos] = useState(carregar)
+  const [dados, setDados] = useState(carregar)
+  const [aba, setAba] = useState<(typeof ABAS)[number][0]>('agenda')
   const [mes, setMes] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
   const [dia, setDia] = useState<string | null>(null)
   const [editando, setEditando] = useState<Evento | null>(null)
   const [aviso, setAviso] = useState('')
+  const casa = dados.casa.trim() || 'Agenda do Terreiro'
 
-  const ano = mes.getFullYear(), m = mes.getMonth()
-  const doMes = eventos.filter((e) => e.data.startsWith(iso(mes).slice(0, 7)))
-  const lista = dia ? doMes.filter((e) => e.data === dia) : doMes
-
-  const gravar = (l: Evento[]) => {
+  const gravar = (d: Dados) => {
     try {
-      salvar(l)
-      setEventos(l)
+      salvar(d)
+      setDados(d)
       return true
     } catch {
       setAviso('Não foi possível salvar neste aparelho (armazenamento cheio ou bloqueado).')
       return false
     }
   }
-  const mudarMes = (d: number) => { setMes(new Date(ano, m + d, 1)); setDia(null) }
-  const novo = () => setEditando({
-    id: crypto.randomUUID(), tipo: 'evento', titulo: '', data: dia ?? (hoje.startsWith(iso(mes).slice(0, 7)) ? hoje : iso(mes)),
-    inicio: '', fim: '', local: '', obs: '', escala: [], atualizadoEm: 0,
-  })
 
   // O gerador de PDF só é baixado quando usado.
   const pdf = async (titulo: string, itens: Evento[], nome: string, enviar: boolean) => {
-    const p = await import('./pdf')
-    const blob = p.gerarPdf(titulo, itens)
-    if (enviar) await p.compartilhar(blob, nome)
-    else p.baixar(blob, nome)
+    const { gerarPdf } = await import('./pdf')
+    const blob = gerarPdf(casa, titulo, itens)
+    if (enviar) await compartilharArquivo(blob, nome)
+    else baixar(blob, nome)
+  }
+  const enviarTexto = async (titulo: string, itens: Evento[]) => setAviso(await compartilharTexto(mensagem(`${casa} · ${titulo}`, itens)))
+
+  const acoes: Acoes = {
+    editar: setEditando,
+    duplicar: (e) => setEditando({ ...e, id: crypto.randomUUID(), escala: e.escala.map((x) => ({ ...x })) }),
+    enviar: (e) => enviarTexto(e.titulo, [e]),
+    pdf: (e) => pdf(dataLonga(e.data), [e], `escala-${e.data}.pdf`, false),
+    lembrar: (e) => compartilharArquivo(new Blob([ics(e)], { type: 'text/calendar' }), `${e.data}.ics`),
   }
 
-  const exportarBackup = async () => {
-    const { baixar } = await import('./pdf')
-    baixar(new Blob([JSON.stringify(eventos, null, 2)], { type: 'application/json' }), `agenda-${hoje}.json`)
-  }
-  const importar = async (ev: ChangeEvent<HTMLInputElement>) => {
-    const arquivo = ev.target.files?.[0]
-    ev.target.value = ''
-    if (!arquivo) return
-    try {
-      const novos = normalizar(JSON.parse(await arquivo.text()))
-      if (!novos.length) throw new Error('vazio')
-      if (gravar(mesclar(eventos, novos))) setAviso(`${novos.length} registro(s) lido(s) do backup.`)
-    } catch {
-      setAviso('Arquivo de backup inválido.')
-    }
+  const novo = () => {
+    const hoje = iso(new Date())
+    setEditando({
+      id: crypto.randomUUID(), tipo: 'gira', titulo: '', data: dia ?? (hoje.startsWith(iso(mes).slice(0, 7)) ? hoje : iso(mes)),
+      inicio: '', fim: '', local: '', obs: '', escala: [], atualizadoEm: 0,
+    })
   }
 
   return (
     <>
-      <header><h1>Agenda do Terreiro</h1></header>
+      <header className="topo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 7.200L22 6l-5 6 5 6-7.400-2.200L12 23l-2.600-7.200L2 18l5-6-5-6 7.400 2.200z" /></svg>
+        <h1>{casa}</h1>
+        <p>Giras, festas e escalas</p>
+      </header>
       <main>
-        {aviso && <p className="aviso" onClick={() => setAviso('')}>{aviso} ✕</p>}
-        <section className="cartao">
-          <nav>
-            <button onClick={() => mudarMes(-1)} aria-label="Mês anterior">‹</button>
-            <h2>{nomeMes(ano, m)}</h2>
-            <button onClick={() => mudarMes(1)} aria-label="Próximo mês">›</button>
-          </nav>
-          <div className="grade">
-            {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d, i) => <b key={i}>{d}</b>)}
-            {diasDoMes(ano, m).map((d, i) => d ? (
-              <button key={d} aria-label={dataLonga(d)} aria-pressed={d === dia}
-                className={[d === hoje && 'hoje', d === dia && 'sel'].filter(Boolean).join(' ')}
-                onClick={() => setDia(d === dia ? null : d)}>
-                {+d.slice(8)}
-                <i>{doMes.filter((e) => e.data === d).slice(0, 3).map((e) => <u key={e.id} className={e.tipo} />)}</i>
-              </button>
-            ) : <span key={i} />)}
-          </div>
-        </section>
-
-        <section>
-          <h3>{dia ? dataLonga(dia) : 'Neste mês'}</h3>
-          {!lista.length && <p className="vazio">Nada agendado.</p>}
-          {lista.map((e) => (
-            <article key={e.id} className={`cartao item ${e.tipo}`}>
-              <small>{dataLonga(e.data)}{horario(e) && ` · ${horario(e)}`}</small>
-              <strong>{e.titulo}</strong>
-              <small>{[NOME_TIPO[e.tipo], e.local].filter(Boolean).join(' · ')}</small>
-              {e.obs && <p>{e.obs}</p>}
-              {e.escala.length > 0 && (
-                <ul>{e.escala.map((x, i) => <li key={i}>{x.funcao && <b>{x.funcao}: </b>}{x.pessoa}</li>)}</ul>
-              )}
-              <div className="acoes">
-                <button onClick={() => setEditando(e)}>Editar</button>
-                <button onClick={() => pdf(dataLonga(e.data), [e], `escala-${e.data}.pdf`, true)}>Compartilhar</button>
-              </div>
-            </article>
-          ))}
-        </section>
-
-        <section className="rodape">
-          <button disabled={!doMes.length} onClick={() => pdf(nomeMes(ano, m), ordenar(doMes), `agenda-${iso(mes).slice(0, 7)}.pdf`, false)}>Baixar PDF do mês</button>
-          <button disabled={!doMes.length} onClick={() => pdf(nomeMes(ano, m), ordenar(doMes), `agenda-${iso(mes).slice(0, 7)}.pdf`, true)}>Compartilhar mês</button>
-          <button disabled={!eventos.length} onClick={exportarBackup}>Salvar backup</button>
-          <label className="botao">Importar backup<input type="file" accept=".json,application/json" hidden onChange={importar} /></label>
-        </section>
+        {aviso && <button className="aviso" role="status" onClick={() => setAviso('')}>{aviso}<Icone nome="fechar" /></button>}
+        {aba === 'agenda' && (
+          <Agenda eventos={dados.eventos} mes={mes} setMes={setMes} dia={dia} setDia={setDia} acoes={acoes}
+            mes_pdf={(t, l, enviar) => pdf(t, l, `agenda-${iso(mes).slice(0, 7)}.pdf`, enviar)} mes_enviar={enviarTexto} />
+        )}
+        {aba === 'equipe' && <Equipe dados={dados} gravar={gravar} />}
+        {aba === 'ajustes' && <Ajustes dados={dados} gravar={gravar} avisar={setAviso} />}
       </main>
-      <button className="mais" onClick={novo} aria-label="Novo cadastro">+</button>
+      {aba === 'agenda' && <button className="mais" onClick={novo} aria-label="Novo cadastro"><Icone nome="mais" /></button>}
+      <nav className="abas">
+        {ABAS.map(([id, nome]) => (
+          <button key={id} aria-current={aba === id ? 'page' : undefined} onClick={() => setAba(id)}><Icone nome={id} />{nome}</button>
+        ))}
+      </nav>
       {editando && (
-        <Formulario inicial={editando} novo={!eventos.some((e) => e.id === editando.id)}
+        <Formulario inicial={editando} novo={!dados.eventos.some((e) => e.id === editando.id)} pessoas={equipe(dados)}
           onFechar={() => setEditando(null)}
-          onSalvar={(e) => {
-            if (gravar(ordenar([...eventos.filter((x) => x.id !== e.id), e]))) {
-              setEditando(null)
-              setMes(new Date(+e.data.slice(0, 4), +e.data.slice(5, 7) - 1, 1))
-              setDia(null)
-            }
+          onSalvar={(lista) => {
+            const ids = new Set(lista.map((e) => e.id))
+            if (!gravar({ ...dados, eventos: ordenar([...dados.eventos.filter((x) => !ids.has(x.id)), ...lista]) })) return
+            setEditando(null)
+            setMes(new Date(+lista[0].data.slice(0, 4), +lista[0].data.slice(5, 7) - 1, 1))
+            setDia(null)
+            setAviso(lista.length > 1 ? `${lista.length} datas cadastradas.` : 'Salvo.')
           }}
-          onExcluir={() => { if (gravar(eventos.filter((x) => x.id !== editando.id))) setEditando(null) }} />
+          onExcluir={() => { if (gravar({ ...dados, eventos: dados.eventos.filter((x) => x.id !== editando.id) })) setEditando(null) }} />
       )}
     </>
   )

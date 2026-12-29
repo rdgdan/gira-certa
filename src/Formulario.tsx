@@ -1,71 +1,96 @@
 import { FormEvent, useState } from 'react'
-import { Evento, NOME_TIPO, Tipo } from './eventos'
+import { Evento, LISTA_TIPOS, TIPOS, repetir } from './eventos'
+import Icone from './icones'
 
-const SUGESTOES: Record<Tipo, string[]> = {
-  evento: ['Abertura', 'Curimba', 'Cambono', 'Recepção', 'Cantina'],
-  faxina: ['Salão', 'Banheiros', 'Cozinha', 'Área externa', 'Altar'],
-}
-
-export default function Formulario({ inicial, novo, onSalvar, onExcluir, onFechar }: {
-  inicial: Evento; novo: boolean
-  onSalvar: (e: Evento) => void; onExcluir: () => void; onFechar: () => void
+export default function Formulario({ inicial, novo, pessoas, onSalvar, onExcluir, onFechar }: {
+  inicial: Evento; novo: boolean; pessoas: string[]
+  onSalvar: (l: Evento[]) => void; onExcluir: () => void; onFechar: () => void
 }) {
   const [e, setE] = useState(inicial)
   const [confirmar, setConfirmar] = useState(false)
+  const [intervalo, setIntervalo] = useState(0)
+  const [vezes, setVezes] = useState(4)
   const set = (p: Partial<Evento>) => setE((a) => ({ ...a, ...p }))
   const linha = (i: number, p: Partial<Evento['escala'][number]>) =>
     set({ escala: e.escala.map((x, j) => (j === i ? { ...x, ...p } : x)) })
+  const tipo = TIPOS[e.tipo]
+  const faltam = tipo.funcoes.filter((f) => !e.escala.some((x) => x.funcao === f))
 
   const enviar = (ev: FormEvent) => {
     ev.preventDefault()
-    if (!e.titulo.trim()) return
-    onSalvar({
+    const pronto = {
       ...e,
-      titulo: e.titulo.trim(),
+      titulo: e.titulo.trim() || tipo.titulo,
       escala: e.escala.filter((x) => x.funcao.trim() || x.pessoa.trim()),
       atualizadoEm: Date.now(),
-    })
+    }
+    onSalvar(repetir(pronto, novo ? intervalo : 0, vezes, () => crypto.randomUUID()))
   }
 
   return (
     <div className="fundo" onClick={onFechar}>
       <form className="painel" onSubmit={enviar} onClick={(ev) => ev.stopPropagation()}>
-        <h2>{novo ? 'Novo cadastro' : 'Editar'}</h2>
+        <header>
+          <h2>{novo ? 'Novo cadastro' : 'Editar'}</h2>
+          <button type="button" className="redondo" onClick={onFechar} aria-label="Fechar"><Icone nome="fechar" /></button>
+        </header>
         <div className="tipos">
-          {(['evento', 'faxina'] as Tipo[]).map((t) => (
-            <button type="button" key={t} className={e.tipo === t ? `ativo ${t}` : ''} onClick={() => set({ tipo: t })}>
-              {NOME_TIPO[t]}
+          {LISTA_TIPOS.map((t) => (
+            <button type="button" key={t} aria-pressed={e.tipo === t} style={{ '--cor': TIPOS[t].cor } as React.CSSProperties} onClick={() => set({ tipo: t })}>
+              {TIPOS[t].nome}
             </button>
           ))}
         </div>
-        <label>Título<input required value={e.titulo} onChange={(v) => set({ titulo: v.target.value })} placeholder={e.tipo === 'faxina' ? 'Faxina do salão' : 'Gira'} /></label>
+        <label>Título<input value={e.titulo} onChange={(v) => set({ titulo: v.target.value })} placeholder={tipo.titulo} /></label>
         <label>Data<input type="date" required value={e.data} onChange={(v) => set({ data: v.target.value })} /></label>
         <div className="duas">
           <label>Início<input type="time" value={e.inicio} onChange={(v) => set({ inicio: v.target.value })} /></label>
           <label>Fim<input type="time" value={e.fim} onChange={(v) => set({ fim: v.target.value })} /></label>
         </div>
-        <label>Local<input value={e.local} onChange={(v) => set({ local: v.target.value })} /></label>
-        <label>Observação<textarea rows={2} value={e.obs} onChange={(v) => set({ obs: v.target.value })} /></label>
+        <label>Local<input value={e.local} onChange={(v) => set({ local: v.target.value })} placeholder="Salão" /></label>
+        <label>Observação<textarea rows={2} value={e.obs} onChange={(v) => set({ obs: v.target.value })} placeholder="Ex.: levar roupa branca" /></label>
+
+        {novo && (
+          <div className="duas">
+            <label>Repetir
+              <select value={intervalo} onChange={(v) => setIntervalo(+v.target.value)}>
+                <option value={0}>Não repetir</option>
+                <option value={7}>Toda semana</option>
+                <option value={14}>A cada 15 dias</option>
+                <option value={28}>A cada 4 semanas</option>
+              </select>
+            </label>
+            {intervalo > 0 && (
+              <label>Quantas vezes
+                <select value={vezes} onChange={(v) => setVezes(+v.target.value)}>
+                  {[2, 3, 4, 6, 8, 12, 24].map((n) => <option key={n}>{n}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
+        )}
 
         <h3>Escala</h3>
-        <datalist id="funcoes">{SUGESTOES[e.tipo].map((s) => <option key={s} value={s} />)}</datalist>
+        <datalist id="funcoes">{tipo.funcoes.map((s) => <option key={s} value={s} />)}</datalist>
+        <datalist id="pessoas">{pessoas.map((s) => <option key={s} value={s} />)}</datalist>
         {e.escala.map((x, i) => (
           <div className="escala" key={i}>
             <input list="funcoes" aria-label="Função" placeholder="Função" value={x.funcao} onChange={(v) => linha(i, { funcao: v.target.value })} />
-            <input aria-label="Pessoa" placeholder="Quem" value={x.pessoa} onChange={(v) => linha(i, { pessoa: v.target.value })} />
-            <button type="button" aria-label="Remover" onClick={() => set({ escala: e.escala.filter((_, j) => j !== i) })}>✕</button>
+            <input list="pessoas" aria-label="Quem" placeholder="Quem" value={x.pessoa} onChange={(v) => linha(i, { pessoa: v.target.value })} />
+            <button type="button" className="redondo" aria-label="Remover" onClick={() => set({ escala: e.escala.filter((_, j) => j !== i) })}><Icone nome="fechar" /></button>
           </div>
         ))}
-        <button type="button" onClick={() => set({ escala: [...e.escala, { funcao: '', pessoa: '' }] })}>+ Pessoa</button>
+        <div className="chips">
+          {faltam.map((f) => <button type="button" key={f} onClick={() => set({ escala: [...e.escala, { funcao: f, pessoa: '' }] })}>+ {f}</button>)}
+          <button type="button" onClick={() => set({ escala: [...e.escala, { funcao: '', pessoa: '' }] })}>+ Outra</button>
+        </div>
 
-        <div className="acoes">
+        <footer>
           {!novo && (confirmar
             ? <button type="button" className="perigo" onClick={onExcluir}>Confirmar exclusão</button>
             : <button type="button" className="perigo" onClick={() => setConfirmar(true)}>Excluir</button>)}
-          <span />
-          <button type="button" onClick={onFechar}>Cancelar</button>
           <button className="principal">Salvar</button>
-        </div>
+        </footer>
       </form>
     </div>
   )
