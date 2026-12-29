@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useRef, useState } from 'react'
 import { Evento, LISTA_TIPOS, TIPOS, repetir, ultimaEscala } from './eventos'
 import Icone from './icones'
+import { CampoData, CampoHorario } from './Seletores'
 
 export default function Formulario({ inicial, novo, pessoas, eventos, onSalvar, onExcluir, onFechar }: {
   inicial: Evento; novo: boolean; pessoas: string[]; eventos: Evento[]
@@ -52,11 +53,8 @@ export default function Formulario({ inicial, novo, pessoas, eventos, onSalvar, 
           ))}
         </div>
         <label>Título<input value={e.titulo} onChange={(v) => set({ titulo: v.target.value })} placeholder={tipo.titulo} /></label>
-        <label>Data<input type="date" required value={e.data} onChange={(v) => set({ data: v.target.value })} /></label>
-        <div className="duas">
-          <label>Início<input type="time" value={e.inicio} onChange={(v) => set({ inicio: v.target.value })} /></label>
-          <label>Fim<input type="time" value={e.fim} onChange={(v) => set({ fim: v.target.value })} /></label>
-        </div>
+        <CampoData valor={e.data} onMudar={(data) => set({ data })} eventos={eventos.filter((x) => x.id !== e.id)} />
+        <CampoHorario inicio={e.inicio} fim={e.fim} onMudar={set} />
         <label>Local<input value={e.local} onChange={(v) => set({ local: v.target.value })} placeholder="Salão" /></label>
         <label>Observação<textarea rows={2} value={e.obs} onChange={(v) => set({ obs: v.target.value })} placeholder="Ex.: levar roupa branca" /></label>
 

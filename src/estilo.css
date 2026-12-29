@@ -102,6 +102,21 @@ input,textarea,select{font:inherit;font-size:1rem;font-weight:400;width:100%;min
 .duas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .escala{display:grid;grid-template-columns:1fr 1.2fr auto;gap:6px;align-items:center}
 .cartao label+label{margin-top:10px}
+.campo{display:flex;flex-direction:column;gap:6px;min-width:0}
+.campo>span,.seletor>span{font-size:.82rem;font-weight:700;color:var(--suave)}
+.valor{justify-content:flex-start;gap:10px;width:100%;min-height:46px;padding:11px;font-size:1rem;font-weight:400;text-align:left}
+.valor svg{flex:none;color:var(--azul)}
+.valor span::first-letter{text-transform:uppercase}
+.valor[aria-expanded=true]{border-color:var(--noite);box-shadow:0 0 0 1px var(--noite)}
+.seletor{display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--papel);border:1px solid var(--linha);border-radius:14px;scroll-margin:96px}
+.seletor nav{display:flex;align-items:center;justify-content:space-between}
+.seletor h3{font-size:1.05rem}
+.horas{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.minutos{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.horas button,.minutos button{min-height:40px;padding:8px 0;font-weight:400}
+.horas [aria-pressed=true],.minutos [aria-pressed=true]{background:var(--noite);border-color:var(--noite);color:#fff;font-weight:700}
+.minutos button:disabled{opacity:.4;cursor:default}
+.ja-marcado{margin:0;font-size:.85rem;font-weight:700;color:#8a5a00}
 .painel footer p{width:100%;margin:0;font-weight:700}
 .hoje-atalho{margin-left:auto;margin-right:8px;padding:7px 12px;font-size:.82rem}
 .calendario nav h2{flex:1;text-align:center}
