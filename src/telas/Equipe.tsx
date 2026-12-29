@@ -1,9 +1,7 @@
 import { FormEvent, useState } from 'react'
 import { cor } from '../Cartao'
-import { Dados, cargosDe, dataLonga, equipe, escalasDe, haQuanto, iso, listaCargos, ultimaVez, unicos } from '../eventos'
+import { Dados, cargosDe, dataLonga, definirCargos, equipe, escalasDe, haQuanto, iso, listaCargos, ultimaVez } from '../eventos'
 import Icone from '../icones'
-
-const SUGERIDOS = ['Pai Pequeno', 'Mãe Pequena', 'Ogã', 'Cambono', 'Curimba', 'Porteira', 'Defumação', 'Recepção']
 
 export default function Equipe({ dados, gravar }: { dados: Dados; gravar: (d: Dados) => void }) {
   const [nome, setNome] = useState('')
@@ -11,7 +9,7 @@ export default function Equipe({ dados, gravar }: { dados: Dados; gravar: (d: Da
   const [outro, setOutro] = useState('')
   const hoje = iso(new Date())
   const todos = equipe(dados)
-  const opcoes = unicos([...listaCargos(dados), ...SUGERIDOS])
+  const opcoes = listaCargos(dados)
 
   const abrir = (p: string) => { setAberta(p); setOutro('') }
   const adicionar = (ev: FormEvent) => {
@@ -23,7 +21,7 @@ export default function Equipe({ dados, gravar }: { dados: Dados; gravar: (d: Da
     abrir(existente ?? n) // já abre para marcar os cargos
     setNome('')
   }
-  const definir = (p: string, cargos: string[]) => gravar({ ...dados, cargos: { ...dados.cargos, [p.toLowerCase()]: unicos(cargos) } })
+  const definir = (p: string, cargos: string[]) => gravar(definirCargos(dados, p, cargos))
   const remover = (p: string) => {
     const cargos = { ...dados.cargos }
     delete cargos[p.toLowerCase()]

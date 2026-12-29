@@ -6,9 +6,10 @@ import { baixar, compartilharArquivo, compartilharTexto, ics, mensagem, nomePdf,
 import Icone from './icones'
 import Agenda from './telas/Agenda'
 import Ajustes from './telas/Ajustes'
+import Cargos from './telas/Cargos'
 import Equipe from './telas/Equipe'
 
-const ABAS = [['agenda', 'Agenda'], ['equipe', 'Equipe'], ['ajustes', 'Ajustes']] as const
+const ABAS = [['agenda', 'Agenda'], ['equipe', 'Equipe'], ['cargos', 'Cargos'], ['ajustes', 'Ajustes']] as const
 
 export default function App() {
   const [dados, setDados] = useState(carregar)
@@ -101,6 +102,7 @@ export default function App() {
             mes_pdf={pdfDoMes} mes_enviar={enviarTexto} />
         )}
         {aba === 'equipe' && <Equipe dados={dados} gravar={gravar} />}
+        {aba === 'cargos' && <Cargos dados={dados} gravar={gravar} />}
         {aba === 'ajustes' && <Ajustes dados={dados} gravar={gravar} avisar={setAviso} />}
       </main>
       <div role="status">

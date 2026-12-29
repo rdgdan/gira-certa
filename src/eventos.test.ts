@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { alternarNome, backupAtrasado, comCargo, haQuanto, habituais, juntarCargos, rodizio, diasDoMes, equipe, escalasDe, lerDados, mesclar, normalizar, repetir, seguintes, ultimaEscala } from './eventos'
+import { criarCargo, excluirCargo, listaCargos, renomearCargo, alternarNome, backupAtrasado, comCargo, haQuanto, habituais, juntarCargos, rodizio, diasDoMes, equipe, escalasDe, lerDados, mesclar, normalizar, repetir, seguintes, ultimaEscala } from './eventos'
 import { ics, nomePdf } from './exportar'
 
 const base = { id: '1', titulo: 'Gira', data: '2027-01-09' }
@@ -73,6 +73,19 @@ describe('eventos', () => {
     expect(backupAtrasado(null, [], agora)).toBe(false)
     expect(backupAtrasado(null, [{ ...gira, atualizadoEm: Date.parse('2027-01-01') }], agora)).toBe(true)
     expect(backupAtrasado('2027-02-20T00:00:00Z', [gira], agora)).toBe(false)
+  })
+  it('cria, renomeia e exclui cargos, levando pessoas e escalas junto', () => {
+    const d = lerDados({ pessoas: ['Ana'], cargos: { ana: ['Cambono'] }, eventos: [{ ...base, escala: [{ funcao: 'Cambono', pessoa: 'Ana' }] }] })
+    expect(listaCargos(d)).toContain('Ogã')
+    const r = renomearCargo(criarCargo(d, 'Ekedi'), 'cambono', 'Cambone', 5)
+    expect(r.cargos?.ana).toEqual(['Cambone'])
+    expect(r.eventos[0]).toMatchObject({ atualizadoEm: 5, escala: [{ funcao: 'Cambone', pessoa: 'Ana' }] })
+    const x = excluirCargo(r, 'Cambone')
+    expect(listaCargos(x)).toContain('Ekedi')
+    expect(listaCargos(x)).not.toContain('Cambone')
+    expect(x.cargos?.ana).toEqual([])
+    expect(x.eventos[0].escala[0].funcao).toBe('Cambone')
+    expect(lerDados(JSON.parse(JSON.stringify(x))).cargosDaCasa).toEqual(x.cargosDaCasa)
   })
   it('gera calendário que passa da meia-noite', () => {
     const s = ics({ ...gira, inicio: '23:00', fim: '01:00' })

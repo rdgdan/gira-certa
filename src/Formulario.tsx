@@ -44,7 +44,8 @@ export default function Formulario({ inicial, novo, dados, onSalvar, onExcluir, 
     set({ escala: e.escala.map((x, j) => (j === i ? { ...x, ...p } : x)) })
   const acrescentar = (funcao: string) => { set({ escala: [...e.escala, { funcao, pessoa: '' }] }); setAtiva(e.escala.length) }
   const tipo = TIPOS[e.tipo]
-  const opcoes = e.tipo === 'faxina' ? tipo.funcoes : unicos([...tipo.funcoes, ...listaCargos(dados)])
+  // na gira valem os cargos da casa; na faxina, os lugares; nos demais, os dois
+  const opcoes = e.tipo === 'faxina' ? tipo.funcoes : e.tipo === 'gira' ? listaCargos(dados) : unicos([...tipo.funcoes, ...listaCargos(dados)])
   const faltam = opcoes.filter((f) => !e.escala.some((x) => x.funcao.toLowerCase() === f.toLowerCase()))
 
   const trocarTipo = (t: Tipo) => {

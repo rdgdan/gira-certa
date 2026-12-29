@@ -16,6 +16,7 @@ export interface Dados {
   casa: string
   recado?: string
   cargos?: Record<string, string[]> // nome da pessoa em minúsculas -> cargos dados na casa
+  cargosDaCasa?: string[] // lista editada na aba Cargos; sem ela valem os iniciais
   pessoas: string[]
   eventos: Evento[]
 }
@@ -27,6 +28,7 @@ export const TIPOS: Record<Tipo, { nome: string; cor: string; rgb: [number, numb
   faxina: { nome: 'Faxina', cor: '#2f7d5b', rgb: [47, 125, 91], titulo: 'Faxina do salão', funcoes: ['Salão', 'Banheiros', 'Cozinha', 'Área externa', 'Congá', 'Roupas e toalhas'] },
 }
 export const LISTA_TIPOS = Object.keys(TIPOS) as Tipo[]
+export const CARGOS_INICIAIS = [...TIPOS.gira.funcoes, 'Pai Pequeno', 'Mãe Pequena', 'Ogã']
 
 const CHAVE = 'agenda-terreiro:v1'
 const texto = (v: unknown) => (typeof v === 'string' ? v : '')
@@ -59,6 +61,7 @@ export function lerDados(bruto: unknown): Dados {
     casa: texto(d.casa),
     recado: texto(d.recado),
     cargos: lerCargos(d.cargos),
+    cargosDaCasa: Array.isArray(d.cargosDaCasa) ? unicos(d.cargosDaCasa.filter((c): c is string => typeof c === 'string')) : undefined,
     pessoas: Array.isArray(d.pessoas) ? d.pessoas.filter((p): p is string => typeof p === 'string') : [],
     eventos: ordenar(normalizar(d.eventos)),
   }
@@ -121,12 +124,41 @@ export function unicos(lista: string[]): string[] {
   return [...mapa.values()]
 }
 export const cargosDe = (nome: string, d: Dados) => d.cargos?.[nome.toLowerCase()] ?? []
-export const listaCargos = (d: Dados) => unicos(Object.values(d.cargos ?? {}).flat()).sort((a, b) => a.localeCompare(b, 'pt-BR'))
+export const listaCargos = (d: Dados) =>
+  unicos([...(d.cargosDaCasa ?? CARGOS_INICIAIS), ...Object.values(d.cargos ?? {}).flat()]).sort((a, b) => a.localeCompare(b, 'pt-BR'))
 export const comCargo = (cargo: string, d: Dados) => equipe(d).filter((p) => cargosDe(p, d).some((c) => igual(c, cargo)))
 
 /** Junta os cargos de dois cadastros, pessoa por pessoa (usado na importação). */
 export const juntarCargos = (a: Record<string, string[]> = {}, b: Record<string, string[]> = {}) =>
   Object.fromEntries(Object.keys({ ...a, ...b }).map((n) => [n, unicos([...(a[n] ?? []), ...(b[n] ?? [])])]))
+
+export const criarCargo = (d: Dados, nome: string): Dados => ({ ...d, cargosDaCasa: unicos([...listaCargos(d), nome]) })
+
+export function definirCargos(d: Dados, pessoa: string, lista: string[]): Dados {
+  const meus = unicos(lista)
+  return { ...d, cargosDaCasa: unicos([...listaCargos(d), ...meus]), cargos: { ...d.cargos, [pessoa.toLowerCase()]: meus } }
+}
+
+const mudarCargos = (d: Dados, mudar: (lista: string[]) => string[]): Dados => ({
+  ...d,
+  cargosDaCasa: unicos(mudar(listaCargos(d))),
+  cargos: Object.fromEntries(Object.entries(d.cargos ?? {}).map(([pessoa, l]) => [pessoa, unicos(mudar(l))])),
+})
+
+/** Troca o nome na lista, nas pessoas e nas escalas, para o rodízio não perder o histórico. */
+export function renomearCargo(d: Dados, de: string, para: string, agora: number): Dados {
+  if (!para.trim()) return d
+  const troca = (c: string) => (igual(c, de) ? para.trim() : c)
+  return {
+    ...mudarCargos(d, (l) => l.map(troca)),
+    eventos: d.eventos.map((e) => (e.escala.some((x) => igual(x.funcao, de))
+      ? { ...e, atualizadoEm: agora, escala: e.escala.map((x) => ({ ...x, funcao: troca(x.funcao) })) }
+      : e)),
+  }
+}
+
+/** Sai da lista e das pessoas; as escalas já feitas continuam como estão. */
+export const excluirCargo = (d: Dados, nome: string) => mudarCargos(d, (l) => l.filter((c) => !igual(c, nome)))
 
 /** Põe ou tira um nome do campo "Quem". */
 export function alternarNome(campo: string, nome: string) {

@@ -5,10 +5,10 @@ Giras, festas, estudos e faxinas do terreiro, com escalas, equipe, repetição d
 ## Uso
 - Toque em **Novo** para cadastrar uma atividade e montar a escala.
 - **Enviar PDF** compartilha o documento, com o nome e a data do evento no arquivo. Em **Mais**: baixar PDF, enviar em texto, lembrete na agenda do celular, duplicar e excluir.
-- Em **Equipe**, marque os **cargos** de cada pessoa. Na escala, ao escolher o cargo aparecem só as pessoas dele, com quem está há mais tempo sem fazer na frente.
+- Em **Cargos**, adicione, renomeie ou exclua os cargos da casa. Marque quem tem cada um ali ou em **Equipe**. Na escala, ao escolher o cargo aparecem só as pessoas dele, com quem está há mais tempo sem fazer na frente.
 - Uma atividade nova já vem com o horário e o local da última do mesmo tipo.
 - Passado um mês sem **backup**, o app lembra de salvar.
-- Em **Ajustes**, o **recado da casa** sai em todos os PDFs.
+- Em **Ajustes**, o **recado da casa** sai em todos os PDFs, e dá para escolher o tema claro, escuro ou automático.
 - Na escala, **Usar a última escala** copia a da atividade anterior do mesmo tipo.
 - No Android: abra no Chrome → menu → **Instalar app**.
 
