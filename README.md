@@ -4,7 +4,8 @@ Giras, festas, estudos e faxinas do terreiro, com escalas, equipe, repetição d
 
 ## Uso
 - Toque em **Novo** para cadastrar uma atividade e montar a escala.
-- **Enviar PDF** compartilha o documento, com o nome e a data do evento no arquivo. Em **Mais**: baixar PDF, enviar em texto, lembrete na agenda do celular e duplicar.
+- **Enviar PDF** compartilha o documento, com o nome e a data do evento no arquivo. Em **Mais**: baixar PDF, enviar em texto, lembrete na agenda do celular, duplicar e excluir.
+- Em **Ajustes**, o **recado da casa** sai em todos os PDFs.
 - Na escala, **Usar a última escala** copia a da atividade anterior do mesmo tipo.
 - No Android: abra no Chrome → menu → **Instalar app**.
 

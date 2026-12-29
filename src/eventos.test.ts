@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diasDoMes, equipe, escalasDe, lerDados, mesclar, normalizar, repetir, ultimaEscala } from './eventos'
+import { diasDoMes, equipe, escalasDe, lerDados, mesclar, normalizar, repetir, seguintes, ultimaEscala } from './eventos'
 import { ics, nomePdf } from './exportar'
 
 const base = { id: '1', titulo: 'Gira', data: '2027-01-09' }
@@ -43,6 +43,12 @@ describe('eventos', () => {
   it('nomeia o PDF com o evento e a data, sem caracteres proibidos', () => {
     expect(nomePdf('Festa de Iemanjá', '31-12-2026')).toBe('Festa de Iemanjá - 31-12-2026.pdf')
     expect(nomePdf(' Gira: Exu/Pombagira? ', '09-01-2027')).toBe('Gira Exu Pombagira - 09-01-2027.pdf')
+  })
+  it('lista só o que vem depois, em ordem, e guarda o recado', () => {
+    const de = (id: string, data: string) => ({ ...gira, id, data })
+    const l = [de('c', '2027-02-01'), de('a', '2026-12-01'), gira, de('b', '2027-01-20')]
+    expect(seguintes(gira, l).map((e) => e.id)).toEqual(['b', 'c'])
+    expect(lerDados({ recado: 'Chegar cedo', eventos: [] }).recado).toBe('Chegar cedo')
   })
   it('gera calendário que passa da meia-noite', () => {
     const s = ics({ ...gira, inicio: '23:00', fim: '01:00' })

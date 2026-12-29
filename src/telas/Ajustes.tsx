@@ -12,6 +12,7 @@ export default function Ajustes({ dados, gravar, avisar }: { dados: Dados; grava
       if (!novo.eventos.length && !novo.pessoas.length) throw new Error('vazio')
       const junto = {
         casa: dados.casa || novo.casa,
+        recado: dados.recado || novo.recado,
         pessoas: [...new Set([...dados.pessoas, ...novo.pessoas])],
         eventos: mesclar(dados.eventos, novo.eventos),
       }
@@ -23,9 +24,12 @@ export default function Ajustes({ dados, gravar, avisar }: { dados: Dados; grava
   return (
     <>
       <section className="cartao">
-        <h4>Nome da casa</h4>
-        <label>Aparece no topo e nos PDFs
+        <h4>Sua casa</h4>
+        <label>Nome, que aparece no topo e nos PDFs
           <input value={dados.casa} onChange={(e) => gravar({ ...dados, casa: e.target.value })} placeholder="Gira Certa" />
+        </label>
+        <label>Recado que vai em todos os PDFs
+          <textarea rows={3} value={dados.recado ?? ''} onChange={(e) => gravar({ ...dados, recado: e.target.value })} placeholder="Ex.: chegar 30 minutos antes, de roupa branca" />
         </label>
       </section>
       <section className="cartao">

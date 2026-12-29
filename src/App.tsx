@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Acoes } from './Cartao'
 import Formulario from './Formulario'
-import { Dados, Evento, carregar, dataLonga, equipe, iso, ordenar, salvar } from './eventos'
+import { Dados, Evento, carregar, equipe, iso, ordenar, salvar, seguintes } from './eventos'
 import { baixar, compartilharArquivo, compartilharTexto, ics, mensagem, nomePdf } from './exportar'
 import Icone from './icones'
 import Agenda from './telas/Agenda'
@@ -37,19 +37,28 @@ export default function App() {
     }
   }
 
-  // O gerador de PDF só é baixado quando usado.
-  const pdf = async (titulo: string, itens: Evento[], nome: string, enviar: boolean) => {
-    const { gerarPdf } = await import('./pdf')
-    const blob = gerarPdf(casa, titulo, itens)
-    if (enviar) await compartilharArquivo(blob, nome)
-    else baixar(blob, nome)
+  // O gerador de PDF é carregado em segundo plano: o envio precisa abrir no mesmo toque.
+  useEffect(() => { import('./pdf').catch(() => {}) }, [])
+
+  const entregar = async (blob: Blob, nome: string, enviar: boolean) => {
+    if (!enviar) baixar(blob, nome)
+    else if (!(await compartilharArquivo(blob, nome))) setAviso('As opções de envio não abriram. O PDF foi baixado.')
   }
   const enviarTexto = async (titulo: string, itens: Evento[]) => setAviso(await compartilharTexto(mensagem(`${casa} · ${titulo}`, itens)))
 
-  const pdfDe = (e: Evento, enviar: boolean) =>
-    pdf(dataLonga(e.data), [e], nomePdf(e.titulo, e.data.split('-').reverse().join('-')), enviar)
+  const pdfDe = async (e: Evento, enviar: boolean) => {
+    const { pdfEvento } = await import('./pdf')
+    const blob = pdfEvento(casa, e, seguintes(e, dados.eventos), dados.recado)
+    await entregar(blob, nomePdf(e.titulo, e.data.split('-').reverse().join('-')), enviar)
+  }
+  const pdfDoMes = async (titulo: string, itens: Evento[], enviar: boolean) => {
+    const { pdfMes } = await import('./pdf')
+    const blob = pdfMes(casa, mes.getFullYear(), mes.getMonth(), itens, dados.recado)
+    await entregar(blob, nomePdf('Agenda', titulo), enviar)
+  }
 
   const acoes: Acoes = {
+    excluir: (e) => { if (gravar({ ...dados, eventos: dados.eventos.filter((x) => x.id !== e.id) })) setAviso('Evento excluído.') },
     editar: setEditando,
     duplicar: (e) => setEditando({ ...e, id: crypto.randomUUID(), escala: e.escala.map((x) => ({ ...x })) }),
     enviar: (e) => enviarTexto(e.titulo, [e]),
@@ -78,7 +87,7 @@ export default function App() {
       <main>
         {aba === 'agenda' && (
           <Agenda eventos={dados.eventos} mes={mes} setMes={setMes} dia={dia} setDia={setDia} acoes={acoes}
-            mes_pdf={(t, l, enviar) => pdf(t, l, nomePdf('Agenda', t), enviar)} mes_enviar={enviarTexto} />
+            mes_pdf={pdfDoMes} mes_enviar={enviarTexto} />
         )}
         {aba === 'equipe' && <Equipe dados={dados} gravar={gravar} />}
         {aba === 'ajustes' && <Ajustes dados={dados} gravar={gravar} avisar={setAviso} />}

@@ -12,7 +12,7 @@ export interface Evento {
   escala: Escalado[]
   atualizadoEm: number
 }
-export interface Dados { casa: string; pessoas: string[]; eventos: Evento[] }
+export interface Dados { casa: string; recado?: string; pessoas: string[]; eventos: Evento[] }
 
 export const TIPOS: Record<Tipo, { nome: string; cor: string; rgb: [number, number, number]; titulo: string; funcoes: string[] }> = {
   gira: { nome: 'Gira', cor: '#b7832f', rgb: [183, 131, 47], titulo: 'Gira de Caboclo', funcoes: ['Abertura', 'Curimba', 'Cambono', 'Porteira', 'Defumação', 'Recepção'] },
@@ -47,6 +47,7 @@ export function lerDados(bruto: unknown): Dados {
   const d = (Array.isArray(bruto) ? { eventos: bruto } : bruto ?? {}) as Record<string, unknown>
   return {
     casa: texto(d.casa),
+    recado: texto(d.recado),
     pessoas: Array.isArray(d.pessoas) ? d.pessoas.filter((p): p is string => typeof p === 'string') : [],
     eventos: ordenar(normalizar(d.eventos)),
   }
@@ -124,6 +125,10 @@ export const ultimaEscala = (e: Evento, eventos: Evento[]): Escalado[] =>
   [...ordenar(eventos)].reverse()
     .find((x) => x.id !== e.id && x.tipo === e.tipo && x.data <= e.data && x.escala.length)
     ?.escala.map((x) => ({ ...x })) ?? []
+
+/** As atividades que vêm depois desta, para o rodapé do PDF. */
+export const seguintes = (e: Evento, eventos: Evento[], quantas = 4) =>
+  ordenar(eventos).filter((x) => x.id !== e.id && x.data + x.inicio >= e.data + e.inicio).slice(0, quantas)
 
 export const horario = (e: Evento) => [e.inicio, e.fim].filter(Boolean).join(' às ')
 export const dataLonga = (s: string) =>

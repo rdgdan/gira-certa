@@ -9,6 +9,7 @@ export interface Acoes {
   pdf: (e: Evento) => void
   enviarPdf: (e: Evento) => void
   lembrar: (e: Evento) => void
+  excluir: (e: Evento) => void
 }
 
 export const cor = (e: Evento) => ({ '--cor': TIPOS[e.tipo].cor }) as CSSProperties
@@ -16,6 +17,7 @@ export const cor = (e: Evento) => ({ '--cor': TIPOS[e.tipo].cor }) as CSSPropert
 export default function Cartao({ e, acoes }: { e: Evento; acoes: Acoes }) {
   const [escala, setEscala] = useState(false)
   const [mais, setMais] = useState(false)
+  const [confirmar, setConfirmar] = useState(false)
   const vagas = e.escala.filter((x) => !x.pessoa.trim()).length
   const detalhes = [horario(e), e.local].filter(Boolean).join(' · ')
   return (
@@ -42,7 +44,7 @@ export default function Cartao({ e, acoes }: { e: Evento; acoes: Acoes }) {
       <div className="ferramentas">
         <button className="principal" onClick={() => acoes.enviarPdf(e)}><Icone nome="enviar" />Enviar PDF</button>
         <button onClick={() => acoes.editar(e)}><Icone nome="editar" />Editar</button>
-        <button aria-expanded={mais} onClick={() => setMais(!mais)}>{mais ? 'Menos' : 'Mais'}</button>
+        <button aria-expanded={mais} onClick={() => { setMais(!mais); setConfirmar(false) }}>{mais ? 'Menos' : 'Mais'}</button>
       </div>
       {mais && (
         <div className="ferramentas extras">
@@ -50,6 +52,9 @@ export default function Cartao({ e, acoes }: { e: Evento; acoes: Acoes }) {
           <button onClick={() => acoes.enviar(e)}><Icone nome="copiar" />Enviar texto</button>
           <button onClick={() => acoes.lembrar(e)}><Icone nome="sino" />Lembrar-me</button>
           <button onClick={() => acoes.duplicar(e)}><Icone nome="copiar" />Duplicar</button>
+          <button className={confirmar ? 'perigo confirmar' : 'perigo'} onClick={() => (confirmar ? acoes.excluir(e) : setConfirmar(true))}>
+            <Icone nome="fechar" />{confirmar ? 'Toque de novo para excluir' : 'Excluir evento'}
+          </button>
         </div>
       )}
     </article>

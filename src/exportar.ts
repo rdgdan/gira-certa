@@ -47,15 +47,19 @@ export function baixar(blob: Blob, nome: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
-/** Abre o compartilhamento do aparelho; sem suporte, baixa o arquivo. */
-export async function compartilharArquivo(blob: Blob, nome: string) {
+/** Abre o compartilhamento do aparelho. Sem suporte, baixa o arquivo e devolve false. */
+export async function compartilharArquivo(blob: Blob, nome: string): Promise<boolean> {
   const arquivo = new File([blob], nome, { type: blob.type })
-  if (!navigator.canShare?.({ files: [arquivo] })) return baixar(blob, nome)
-  try {
-    await navigator.share({ files: [arquivo] })
-  } catch (e) {
-    if ((e as Error).name !== 'AbortError') baixar(blob, nome)
+  if (navigator.canShare?.({ files: [arquivo] })) {
+    try {
+      await navigator.share({ files: [arquivo] })
+      return true
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return true // a pessoa fechou a janela
+    }
   }
+  baixar(blob, nome)
+  return false
 }
 
 /** Manda o texto para o WhatsApp; sem compartilhamento, copia. Devolve o aviso a mostrar. */
