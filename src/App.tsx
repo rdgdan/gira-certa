@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Acoes } from './Cartao'
 import Formulario from './Formulario'
-import { Dados, Evento, carregar, equipe, iso, ordenar, salvar, seguintes } from './eventos'
-import { baixar, compartilharArquivo, compartilharTexto, ics, mensagem, nomePdf } from './exportar'
+import { Dados, Evento, backupAtrasado, carregar, habituais, iso, ordenar, salvar, seguintes, ultimoBackup } from './eventos'
+import { baixar, compartilharArquivo, compartilharTexto, ics, mensagem, nomePdf, salvarBackup } from './exportar'
 import Icone from './icones'
 import Agenda from './telas/Agenda'
 import Ajustes from './telas/Ajustes'
@@ -18,6 +18,8 @@ export default function App() {
   const [editando, setEditando] = useState<Evento | null>(null)
   const [aviso, setAviso] = useState('')
   const casa = dados.casa.trim() || 'Gira Certa'
+  const [adiado, setAdiado] = useState(false)
+  const cobrarBackup = !adiado && backupAtrasado(ultimoBackup(), dados.eventos, Date.now())
 
   // O aviso some sozinho; tocar nele fecha antes.
   useEffect(() => {
@@ -71,7 +73,7 @@ export default function App() {
     const hoje = iso(new Date())
     setEditando({
       id: crypto.randomUUID(), tipo: 'gira', titulo: '', data: dia ?? (hoje.startsWith(iso(mes).slice(0, 7)) ? hoje : iso(mes)),
-      inicio: '', fim: '', local: '', obs: '', escala: [], atualizadoEm: 0,
+      ...habituais('gira', dados.eventos), obs: '', escala: [], atualizadoEm: 0,
     })
   }
 
@@ -85,6 +87,15 @@ export default function App() {
         </div>
       </header>
       <main>
+        {aba === 'agenda' && cobrarBackup && (
+          <section className="cartao lembrete">
+            <p><b>Hora de salvar um backup.</b> Faz mais de um mês. Os cadastros estão só neste aparelho: salve e guarde uma cópia fora dele.</p>
+            <div className="ferramentas">
+              <button className="principal" onClick={() => { salvarBackup(dados); setAviso('Backup salvo. Guarde uma cópia no Drive ou no e-mail.') }}>Salvar backup</button>
+              <button onClick={() => setAdiado(true)}>Depois</button>
+            </div>
+          </section>
+        )}
         {aba === 'agenda' && (
           <Agenda eventos={dados.eventos} mes={mes} setMes={setMes} dia={dia} setDia={setDia} acoes={acoes}
             mes_pdf={pdfDoMes} mes_enviar={enviarTexto} />
@@ -102,7 +113,7 @@ export default function App() {
         ))}
       </nav>
       {editando && (
-        <Formulario inicial={editando} novo={!dados.eventos.some((e) => e.id === editando.id)} pessoas={equipe(dados)} eventos={dados.eventos}
+        <Formulario inicial={editando} novo={!dados.eventos.some((e) => e.id === editando.id)} dados={dados}
           onFechar={() => setEditando(null)}
           onSalvar={(lista) => {
             const ids = new Set(lista.map((e) => e.id))

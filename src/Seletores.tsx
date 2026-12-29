@@ -10,7 +10,7 @@ const HORAS = Array.from({ length: 24 }, (_, i) => dois(i))
 const MINUTOS = ['00', '15', '30', '45']
 
 /** O painel aberto fica à vista, mesmo perto do fim do formulário. */
-const mostrar = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' })
+export const mostrar = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' })
 
 /** Calendário no estilo do app, marcando os dias que já têm atividade. */
 export function CampoData({ valor, onMudar, eventos }: { valor: string; onMudar: (data: string) => void; eventos: Evento[] }) {

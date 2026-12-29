@@ -1,6 +1,6 @@
 import { ChangeEvent } from 'react'
-import { baixar } from '../exportar'
-import { Dados, iso, lerDados, mesclar } from '../eventos'
+import { salvarBackup } from '../exportar'
+import { Dados, juntarCargos, lerDados, mesclar, ultimoBackup } from '../eventos'
 
 export default function Ajustes({ dados, gravar, avisar }: { dados: Dados; gravar: (d: Dados) => boolean; avisar: (s: string) => void }) {
   const importar = async (ev: ChangeEvent<HTMLInputElement>) => {
@@ -13,6 +13,7 @@ export default function Ajustes({ dados, gravar, avisar }: { dados: Dados; grava
       const junto = {
         casa: dados.casa || novo.casa,
         recado: dados.recado || novo.recado,
+        cargos: juntarCargos(dados.cargos, novo.cargos),
         pessoas: [...new Set([...dados.pessoas, ...novo.pessoas])],
         eventos: mesclar(dados.eventos, novo.eventos),
       }
@@ -21,6 +22,7 @@ export default function Ajustes({ dados, gravar, avisar }: { dados: Dados; grava
       avisar('Arquivo de backup inválido.')
     }
   }
+  const ultimo = ultimoBackup()
   return (
     <>
       <section className="cartao">
@@ -34,9 +36,9 @@ export default function Ajustes({ dados, gravar, avisar }: { dados: Dados; grava
       </section>
       <section className="cartao">
         <h4>Backup</h4>
-        <p>Os cadastros ficam só neste aparelho. Salve um backup de vez em quando.</p>
+        <p>Os cadastros ficam só neste aparelho. {ultimo ? `Último backup: ${new Date(ultimo).toLocaleDateString('pt-BR')}.` : 'Nenhum backup salvo ainda.'}</p>
         <div className="ferramentas">
-          <button onClick={() => baixar(new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' }), `gira-certa-${iso(new Date())}.json`)}>Salvar backup</button>
+          <button onClick={() => { salvarBackup(dados); avisar('Backup salvo. Guarde uma cópia fora do aparelho.') }}>Salvar backup</button>
           <label className="botao">Importar backup<input type="file" accept=".json,application/json" hidden onChange={importar} /></label>
         </div>
       </section>

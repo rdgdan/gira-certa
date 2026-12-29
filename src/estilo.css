@@ -117,6 +117,17 @@ input,textarea,select{font:inherit;font-size:1rem;font-weight:400;width:100%;min
 .horas [aria-pressed=true],.minutos [aria-pressed=true]{background:var(--noite);border-color:var(--noite);color:#fff;font-weight:700}
 .minutos button:disabled{opacity:.4;cursor:default}
 .ja-marcado{margin:0;font-size:.85rem;font-weight:700;color:#8a5a00}
+.linha-escala{display:flex;flex-direction:column;gap:6px}
+.sugestoes{display:flex;flex-direction:column;gap:6px;padding:10px;background:var(--papel);border:1px solid var(--linha);border-radius:14px;scroll-margin:96px}
+.sugestoes>span,.ficha>span{font-size:.82rem;font-weight:700;color:var(--suave)}
+.sugestoes .chips button{flex-direction:column;gap:0;border-radius:12px}
+.sugestoes small{font-size:.72rem;font-weight:400}
+.chips button[aria-pressed=true]{background:var(--noite);border-color:var(--noite);color:#fff}
+.chips button[aria-pressed=true] small{color:#d7e2ee}
+.ficha{display:flex;flex-direction:column;gap:8px;margin:10px 8px}
+.cabeca em{display:block;font-style:normal;font-size:.8rem;color:var(--azul)}
+.lembrete{border-color:var(--ouro);background:#fff8e1}
+.lembrete p{margin:0}
 .painel footer p{width:100%;margin:0;font-weight:700}
 .hoje-atalho{margin-left:auto;margin-right:8px;padding:7px 12px;font-size:.82rem}
 .calendario nav h2{flex:1;text-align:center}

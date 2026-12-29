@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diasDoMes, equipe, escalasDe, lerDados, mesclar, normalizar, repetir, seguintes, ultimaEscala } from './eventos'
+import { alternarNome, backupAtrasado, comCargo, haQuanto, habituais, juntarCargos, rodizio, diasDoMes, equipe, escalasDe, lerDados, mesclar, normalizar, repetir, seguintes, ultimaEscala } from './eventos'
 import { ics, nomePdf } from './exportar'
 
 const base = { id: '1', titulo: 'Gira', data: '2027-01-09' }
@@ -49,6 +49,30 @@ describe('eventos', () => {
     const l = [de('c', '2027-02-01'), de('a', '2026-12-01'), gira, de('b', '2027-01-20')]
     expect(seguintes(gira, l).map((e) => e.id)).toEqual(['b', 'c'])
     expect(lerDados({ recado: 'Chegar cedo', eventos: [] }).recado).toBe('Chegar cedo')
+  })
+  it('mostra quem tem o cargo e lê os cargos do armazenamento', () => {
+    const d = lerDados({ pessoas: ['Ana', 'Bia'], cargos: { ana: ['Cambono', 7], bia: ['Ogã'], x: 'errado' } })
+    expect(comCargo('cambono ', d)).toEqual(['Ana'])
+    expect(d.cargos).toEqual({ ana: ['Cambono'], bia: ['Ogã'] })
+    expect(juntarCargos(d.cargos, { ana: ['cambono', 'Ogã'] }).ana).toEqual(['Cambono', 'Ogã'])
+    expect(alternarNome('Ana e Bia', 'ana')).toBe('Bia')
+    expect(alternarNome('Bia', 'Ana')).toBe('Bia, Ana')
+  })
+  it('põe na frente quem está há mais tempo sem fazer', () => {
+    const de = (id: string, data: string, funcao: string, pessoa: string, tipo = gira.tipo) => ({ ...gira, id, data, tipo, escala: [{ funcao, pessoa }] })
+    const l = [de('a', '2026-12-05', 'Cambono', 'Ana'), de('b', '2026-12-26', 'Cambono', 'Bia'), de('c', '2027-02-01', 'Cambono', 'Ana'), de('d', '2027-01-02', 'Cozinha', 'Caio', 'faxina')]
+    expect(rodizio(['Bia', 'Ana', 'Caio'], l, gira, 'Cambono').map((x) => x.nome)).toEqual(['Caio', 'Ana', 'Bia'])
+    expect(rodizio(['Caio', 'Ana'], l, { ...gira, tipo: 'faxina' }, 'Banheiros')).toEqual([{ nome: 'Ana', ultima: '' }, { nome: 'Caio', ultima: '2027-01-02' }])
+    expect([haQuanto('', '2027-01-09'), haQuanto('2027-01-02', '2027-01-09'), haQuanto('2026-12-05', '2027-01-09')]).toEqual(['nunca fez', 'há 7 dias', 'há 5 semanas'])
+  })
+  it('repete horário e local e cobra o backup depois de um mês', () => {
+    const l = [{ ...gira, inicio: '19:00', fim: '22:00', local: 'Salão' }]
+    expect(habituais('gira', l)).toEqual({ inicio: '19:00', fim: '22:00', local: 'Salão' })
+    expect(habituais('festa', l)).toEqual({ inicio: '', fim: '', local: '' })
+    const agora = Date.parse('2027-03-01')
+    expect(backupAtrasado(null, [], agora)).toBe(false)
+    expect(backupAtrasado(null, [{ ...gira, atualizadoEm: Date.parse('2027-01-01') }], agora)).toBe(true)
+    expect(backupAtrasado('2027-02-20T00:00:00Z', [gira], agora)).toBe(false)
   })
   it('gera calendário que passa da meia-noite', () => {
     const s = ics({ ...gira, inicio: '23:00', fim: '01:00' })

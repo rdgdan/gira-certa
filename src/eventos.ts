@@ -12,7 +12,13 @@ export interface Evento {
   escala: Escalado[]
   atualizadoEm: number
 }
-export interface Dados { casa: string; recado?: string; pessoas: string[]; eventos: Evento[] }
+export interface Dados {
+  casa: string
+  recado?: string
+  cargos?: Record<string, string[]> // nome da pessoa em minúsculas -> cargos dados na casa
+  pessoas: string[]
+  eventos: Evento[]
+}
 
 export const TIPOS: Record<Tipo, { nome: string; cor: string; rgb: [number, number, number]; titulo: string; funcoes: string[] }> = {
   gira: { nome: 'Gira', cor: '#b7832f', rgb: [183, 131, 47], titulo: 'Gira de Caboclo', funcoes: ['Abertura', 'Curimba', 'Cambono', 'Porteira', 'Defumação', 'Recepção'] },
@@ -42,12 +48,17 @@ export function normalizar(lista: unknown): Evento[] {
   })
 }
 
+const lerCargos = (v: unknown): Record<string, string[]> =>
+  Object.fromEntries(Object.entries(v && typeof v === 'object' && !Array.isArray(v) ? v : {})
+    .flatMap(([nome, l]) => (Array.isArray(l) ? [[nome, l.filter((c): c is string => typeof c === 'string')]] : [])))
+
 /** Aceita o formato atual e o backup antigo (só a lista de eventos). */
 export function lerDados(bruto: unknown): Dados {
   const d = (Array.isArray(bruto) ? { eventos: bruto } : bruto ?? {}) as Record<string, unknown>
   return {
     casa: texto(d.casa),
     recado: texto(d.recado),
+    cargos: lerCargos(d.cargos),
     pessoas: Array.isArray(d.pessoas) ? d.pessoas.filter((p): p is string => typeof p === 'string') : [],
     eventos: ordenar(normalizar(d.eventos)),
   }
@@ -99,6 +110,68 @@ export function equipe(d: Dados): string[] {
   for (const n of [...d.pessoas, ...d.eventos.flatMap((e) => e.escala.flatMap((x) => nomesDe(x.pessoa)))])
     if (!mapa.has(n.toLowerCase())) mapa.set(n.toLowerCase(), n)
   return [...mapa.values()].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+}
+
+const igual = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+
+/** Junta listas de cargos sem repetir, ignorando maiúsculas. */
+export function unicos(lista: string[]): string[] {
+  const mapa = new Map<string, string>()
+  for (const c of lista) if (c.trim() && !mapa.has(c.trim().toLowerCase())) mapa.set(c.trim().toLowerCase(), c.trim())
+  return [...mapa.values()]
+}
+export const cargosDe = (nome: string, d: Dados) => d.cargos?.[nome.toLowerCase()] ?? []
+export const listaCargos = (d: Dados) => unicos(Object.values(d.cargos ?? {}).flat()).sort((a, b) => a.localeCompare(b, 'pt-BR'))
+export const comCargo = (cargo: string, d: Dados) => equipe(d).filter((p) => cargosDe(p, d).some((c) => igual(c, cargo)))
+
+/** Junta os cargos de dois cadastros, pessoa por pessoa (usado na importação). */
+export const juntarCargos = (a: Record<string, string[]> = {}, b: Record<string, string[]> = {}) =>
+  Object.fromEntries(Object.keys({ ...a, ...b }).map((n) => [n, unicos([...(a[n] ?? []), ...(b[n] ?? [])])]))
+
+/** Põe ou tira um nome do campo "Quem". */
+export function alternarNome(campo: string, nome: string) {
+  const nomes = nomesDe(campo)
+  return (nomes.some((n) => igual(n, nome)) ? nomes.filter((n) => !igual(n, nome)) : [...nomes, nome]).join(', ')
+}
+
+/**
+ * Data da última vez, antes desta atividade, em que a pessoa fez a função ('' = nunca).
+ * Na faxina vale qualquer função de faxina; sem função informada, qualquer escala.
+ */
+export function ultimaVez(nome: string, eventos: Evento[], atual: Pick<Evento, 'id' | 'data' | 'tipo'>, funcao: string): string {
+  const faxina = atual.tipo === 'faxina'
+  return eventos
+    .filter((e) => e.id !== atual.id && e.data <= atual.data && (!faxina || e.tipo === 'faxina'))
+    .filter((e) => e.escala.some((x) => (faxina || !funcao.trim() || igual(x.funcao, funcao)) && nomesDe(x.pessoa).some((n) => igual(n, nome))))
+    .reduce((maior, e) => (e.data > maior ? e.data : maior), '')
+}
+
+/** Quem está há mais tempo sem fazer vem primeiro. */
+export const rodizio = (nomes: string[], eventos: Evento[], atual: Evento, funcao: string) =>
+  nomes.map((nome) => ({ nome, ultima: ultimaVez(nome, eventos, atual, funcao) }))
+    .sort((a, b) => a.ultima.localeCompare(b.ultima) || a.nome.localeCompare(b.nome, 'pt-BR'))
+
+export function haQuanto(ultima: string, ate: string) {
+  if (!ultima) return 'nunca fez'
+  const dias = Math.round((deIso(ate).getTime() - deIso(ultima).getTime()) / 86_400_000)
+  return dias === 0 ? 'no mesmo dia' : dias === 1 ? 'há 1 dia' : dias < 14 ? `há ${dias} dias` : `há ${Math.floor(dias / 7)} semanas`
+}
+
+/** Horário e local da última atividade do mesmo tipo, para já vir preenchido. */
+export function habituais(tipo: Tipo, eventos: Evento[]) {
+  const ultimo = ordenar(eventos).filter((e) => e.tipo === tipo).at(-1)
+  return { inicio: ultimo?.inicio ?? '', fim: ultimo?.fim ?? '', local: ultimo?.local ?? '' }
+}
+
+const CHAVE_BACKUP = 'agenda-terreiro:backup'
+export const ultimoBackup = () => { try { return localStorage.getItem(CHAVE_BACKUP) } catch { return null } }
+export const marcarBackup = () => { try { localStorage.setItem(CHAVE_BACKUP, new Date().toISOString()) } catch { /* sem armazenamento */ } }
+
+/** Passou um mês sem salvar? Se nunca salvou, conta desde o cadastro mais antigo. */
+export function backupAtrasado(ultimo: string | null, eventos: Evento[], agora: number) {
+  if (!eventos.length) return false
+  const desde = ultimo ? Date.parse(ultimo) : Math.min(...eventos.map((e) => e.atualizadoEm || agora))
+  return agora - desde > 30 * 86_400_000
 }
 
 /** Em quais atividades a pessoa está escalada. */

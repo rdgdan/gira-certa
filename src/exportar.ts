@@ -1,4 +1,4 @@
-import { Evento, TIPOS, dataLonga, horario, somarDias } from './eventos'
+import { Dados, Evento, TIPOS, dataLonga, horario, iso, marcarBackup, somarDias } from './eventos'
 
 export function mensagem(titulo: string, eventos: Evento[]): string {
   return [`*${titulo}*`, ...eventos.map((e) => [
@@ -45,6 +45,11 @@ export function baixar(blob: Blob, nome: string) {
   const url = URL.createObjectURL(blob)
   Object.assign(document.createElement('a'), { href: url, download: nome }).click()
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}
+
+export function salvarBackup(dados: Dados) {
+  baixar(new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' }), `gira-certa-${iso(new Date())}.json`)
+  marcarBackup()
 }
 
 /** Abre o compartilhamento do aparelho. Sem suporte, baixa o arquivo e devolve false. */
