@@ -20,6 +20,6 @@ Não envie backups para este repositório: eles têm nomes de pessoas.
     npm run build
 
 ## Publicação
-https://rdgdan.github.io/agenda-terreiro/
+https://rdgdan.github.io/gira-certa/
 
 Cada envio para a branch `main` testa, compila e publica sozinho. O site não leva nenhum cadastro.
