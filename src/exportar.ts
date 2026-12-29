@@ -37,6 +37,10 @@ export function ics(e: Evento): string {
   ].join('\r\n')
 }
 
+/** Nome do PDF, sem os caracteres que o celular ou o Windows recusam em arquivos. */
+export const nomePdf = (titulo: string, quando: string) =>
+  `${titulo.replace(/[\\/:*?"<>|\s]+/g, ' ').trim().slice(0, 80)} - ${quando}.pdf`
+
 export function baixar(blob: Blob, nome: string) {
   const url = URL.createObjectURL(blob)
   Object.assign(document.createElement('a'), { href: url, download: nome }).click()

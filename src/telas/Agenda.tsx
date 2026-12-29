@@ -32,6 +32,7 @@ export default function Agenda({ eventos, mes, setMes, dia, setDia, acoes, mes_p
         <nav>
           <button className="redondo" onClick={() => mudar(-1)} aria-label="Mês anterior"><Icone nome="voltar" /></button>
           <h2>{titulo}</h2>
+          {!hoje.startsWith(iso(mes).slice(0, 7)) && <button className="hoje-atalho" onClick={() => irPara(hoje)}>Hoje</button>}
           <button className="redondo" onClick={() => mudar(1)} aria-label="Próximo mês"><Icone nome="avancar" /></button>
         </nav>
         <div className="grade">
@@ -56,8 +57,11 @@ export default function Agenda({ eventos, mes, setMes, dia, setDia, acoes, mes_p
         ))}
       </div>
 
-      <h3>{dia ? dataLonga(dia) : 'Neste mês'}</h3>
-      {!lista.length && <p className="vazio">Nada agendado. Toque em <b>+</b> para cadastrar.</p>}
+      <div className="titulo-lista">
+        <h3>{dia ? dataLonga(dia) : 'Neste mês'}</h3>
+        {dia && <button onClick={() => setDia(null)}>Ver o mês todo</button>}
+      </div>
+      {!lista.length && <p className="vazio">Nada agendado. Toque em <b>Novo</b> para cadastrar.</p>}
       {lista.map((e) => <Cartao key={e.id} e={e} acoes={acoes} />)}
 
       {doMes.length > 0 && (

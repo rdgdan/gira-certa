@@ -1,10 +1,10 @@
-import { FormEvent, useState } from 'react'
-import { Evento, LISTA_TIPOS, TIPOS, repetir } from './eventos'
+import { FormEvent, useEffect, useRef, useState } from 'react'
+import { Evento, LISTA_TIPOS, TIPOS, repetir, ultimaEscala } from './eventos'
 import Icone from './icones'
 
-export default function Formulario({ inicial, novo, pessoas, onSalvar, onExcluir, onFechar }: {
-  inicial: Evento; novo: boolean; pessoas: string[]
-  onSalvar: (l: Evento[]) => void; onExcluir: () => void; onFechar: () => void
+export default function Formulario({ inicial, novo, pessoas, eventos, onSalvar, onExcluir, onFechar }: {
+  inicial: Evento; novo: boolean; pessoas: string[]; eventos: Evento[]
+  onSalvar: (l: Evento[]) => boolean; onExcluir: () => void; onFechar: () => void
 }) {
   const [e, setE] = useState(inicial)
   const [confirmar, setConfirmar] = useState(false)
@@ -16,6 +16,14 @@ export default function Formulario({ inicial, novo, pessoas, onSalvar, onExcluir
   const tipo = TIPOS[e.tipo]
   const faltam = tipo.funcoes.filter((f) => !e.escala.some((x) => x.funcao === f))
 
+  const [descartar, setDescartar] = useState(false)
+  const [falhou, setFalhou] = useState(false)
+  const janela = useRef<HTMLDialogElement>(null)
+  useEffect(() => janela.current?.showModal(), [])
+  const alterado = intervalo > 0 || JSON.stringify(e) !== JSON.stringify(inicial)
+  const fechar = () => (alterado ? setDescartar(true) : onFechar())
+  const anterior = e.escala.length ? [] : ultimaEscala(e, eventos)
+
   const enviar = (ev: FormEvent) => {
     ev.preventDefault()
     const pronto = {
@@ -24,15 +32,17 @@ export default function Formulario({ inicial, novo, pessoas, onSalvar, onExcluir
       escala: e.escala.filter((x) => x.funcao.trim() || x.pessoa.trim()),
       atualizadoEm: Date.now(),
     }
-    onSalvar(repetir(pronto, novo ? intervalo : 0, vezes, () => crypto.randomUUID()))
+    setFalhou(!onSalvar(repetir(pronto, novo ? intervalo : 0, vezes, () => crypto.randomUUID())))
   }
 
   return (
-    <div className="fundo" onClick={onFechar}>
-      <form className="painel" onSubmit={enviar} onClick={(ev) => ev.stopPropagation()}>
+    <dialog ref={janela} className="fundo" aria-label={novo ? 'Novo cadastro' : 'Editar'}
+      onCancel={(ev) => { ev.preventDefault(); fechar() }} onClose={onFechar}
+      onClick={(ev) => ev.target === ev.currentTarget && fechar()}>
+      <form className="painel" onSubmit={enviar}>
         <header>
           <h2>{novo ? 'Novo cadastro' : 'Editar'}</h2>
-          <button type="button" className="redondo" onClick={onFechar} aria-label="Fechar"><Icone nome="fechar" /></button>
+          <button type="button" className="redondo" onClick={fechar} aria-label="Fechar"><Icone nome="fechar" /></button>
         </header>
         <div className="tipos">
           {LISTA_TIPOS.map((t) => (
@@ -80,18 +90,28 @@ export default function Formulario({ inicial, novo, pessoas, onSalvar, onExcluir
             <button type="button" className="redondo" aria-label="Remover" onClick={() => set({ escala: e.escala.filter((_, j) => j !== i) })}><Icone nome="fechar" /></button>
           </div>
         ))}
+        {anterior.length > 0 && (
+          <button type="button" onClick={() => set({ escala: anterior })}><Icone nome="copiar" />Usar a última escala de {tipo.nome.toLowerCase()}</button>
+        )}
         <div className="chips">
           {faltam.map((f) => <button type="button" key={f} onClick={() => set({ escala: [...e.escala, { funcao: f, pessoa: '' }] })}>+ {f}</button>)}
           <button type="button" onClick={() => set({ escala: [...e.escala, { funcao: '', pessoa: '' }] })}>+ Outra</button>
         </div>
 
         <footer>
+          {falhou && <p role="alert">Não foi possível salvar: armazenamento do aparelho cheio ou bloqueado.</p>}
+          {descartar ? <>
+            <p role="alert">Sair sem salvar as alterações?</p>
+            <button type="button" className="perigo" onClick={onFechar}>Descartar</button>
+            <button type="button" className="principal" onClick={() => setDescartar(false)}>Continuar editando</button>
+          </> : <>
           {!novo && (confirmar
             ? <button type="button" className="perigo" onClick={onExcluir}>Confirmar exclusão</button>
             : <button type="button" className="perigo" onClick={() => setConfirmar(true)}>Excluir</button>)}
           <button className="principal">Salvar</button>
+          </>}
         </footer>
       </form>
-    </div>
+    </dialog>
   )
 }

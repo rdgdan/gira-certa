@@ -3,8 +3,9 @@
 Giras, festas, estudos e faxinas do terreiro, com escalas, equipe, repetição de datas, envio por WhatsApp, lembrete na agenda do celular e PDF. Feito para o celular (PWA).
 
 ## Uso
-- Toque em **+** para cadastrar uma atividade e montar a escala.
-- **Enviar** manda a escala em texto; **PDF** gera o documento; **Lembrar** põe na agenda do celular.
+- Toque em **Novo** para cadastrar uma atividade e montar a escala.
+- **Enviar PDF** compartilha o documento, com o nome e a data do evento no arquivo. Em **Mais**: baixar PDF, enviar em texto, lembrete na agenda do celular e duplicar.
+- Na escala, **Usar a última escala** copia a da atividade anterior do mesmo tipo.
 - No Android: abra no Chrome → menu → **Instalar app**.
 
 ## Onde ficam os dados
@@ -17,3 +18,8 @@ Não envie backups para este repositório: eles têm nomes de pessoas.
     npm run dev
     npm test
     npm run build
+
+## Publicação
+https://rdgdan.github.io/agenda-terreiro/
+
+Cada envio para a branch `main` testa, compila e publica sozinho. O site não leva nenhum cadastro.

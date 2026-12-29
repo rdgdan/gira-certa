@@ -119,6 +119,12 @@ export function diasDoMes(ano: number, mes: number): (string | null)[] {
   ]
 }
 
+/** Escala da atividade anterior mais recente do mesmo tipo, para reaproveitar. */
+export const ultimaEscala = (e: Evento, eventos: Evento[]): Escalado[] =>
+  [...ordenar(eventos)].reverse()
+    .find((x) => x.id !== e.id && x.tipo === e.tipo && x.data <= e.data && x.escala.length)
+    ?.escala.map((x) => ({ ...x })) ?? []
+
 export const horario = (e: Evento) => [e.inicio, e.fim].filter(Boolean).join(' às ')
 export const dataLonga = (s: string) =>
   deIso(s).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })

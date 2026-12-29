@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { diasDoMes, equipe, escalasDe, lerDados, mesclar, normalizar, repetir } from './eventos'
-import { ics } from './exportar'
+import { diasDoMes, equipe, escalasDe, lerDados, mesclar, normalizar, repetir, ultimaEscala } from './eventos'
+import { ics, nomePdf } from './exportar'
 
 const base = { id: '1', titulo: 'Gira', data: '2027-01-09' }
 const [gira] = normalizar([base])
@@ -32,6 +32,17 @@ describe('eventos', () => {
     const e = { ...gira, escala: [{ funcao: 'Curimba', pessoa: 'Ana, Bia e Caio' }] }
     expect(equipe({ casa: '', pessoas: ['ana'], eventos: [e] })).toEqual(['ana', 'Bia', 'Caio'])
     expect(escalasDe('Bia', [e])[0].funcoes).toEqual(['Curimba'])
+  })
+  it('reaproveita a escala anterior mais recente do mesmo tipo', () => {
+    const de = (id: string, data: string, pessoa: string, tipo = gira.tipo) =>
+      ({ ...gira, id, data, tipo, escala: [{ funcao: 'Curimba', pessoa }] })
+    const l = [de('a', '2026-12-01', 'Ana'), de('b', '2026-12-20', 'Bia'), de('c', '2027-02-01', 'Caio'), de('d', '2027-01-02', 'Duda', 'faxina')]
+    expect(ultimaEscala(gira, l)).toEqual([{ funcao: 'Curimba', pessoa: 'Bia' }])
+    expect(ultimaEscala(gira, [])).toEqual([])
+  })
+  it('nomeia o PDF com o evento e a data, sem caracteres proibidos', () => {
+    expect(nomePdf('Festa de Iemanjá', '31-12-2026')).toBe('Festa de Iemanjá - 31-12-2026.pdf')
+    expect(nomePdf(' Gira: Exu/Pombagira? ', '09-01-2027')).toBe('Gira Exu Pombagira - 09-01-2027.pdf')
   })
   it('gera calendário que passa da meia-noite', () => {
     const s = ics({ ...gira, inicio: '23:00', fim: '01:00' })
