@@ -1,4 +1,4 @@
-# Agenda do Terreiro
+# Gira Certa
 
 Giras, festas, estudos e faxinas do terreiro, com escalas, equipe, repetição de datas, envio por WhatsApp, lembrete na agenda do celular e PDF. Feito para o celular (PWA).
 

@@ -17,7 +17,7 @@ export default function App() {
   const [dia, setDia] = useState<string | null>(null)
   const [editando, setEditando] = useState<Evento | null>(null)
   const [aviso, setAviso] = useState('')
-  const casa = dados.casa.trim() || 'Agenda do Terreiro'
+  const casa = dados.casa.trim() || 'Gira Certa'
 
   // O aviso some sozinho; tocar nele fecha antes.
   useEffect(() => {

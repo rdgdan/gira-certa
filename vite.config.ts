@@ -9,8 +9,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'Agenda do Terreiro',
-        short_name: 'Agenda',
+        name: 'Gira Certa',
+        short_name: 'Gira Certa',
         lang: 'pt-BR',
         display: 'standalone',
         start_url: './',

@@ -4,4 +4,5 @@ dev-dist/
 # backups contêm nomes de pessoas: nunca versionar
 *.backup.json
 agenda-*.json
+gira-certa-*.json
 *.pdf
